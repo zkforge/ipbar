@@ -21,4 +21,4 @@ IPBar.app/Contents/MacOS/IPBar --check   # 命令行跑一次全部检查
 ```
 
 ## 图标
-`icon/make-icon.swift` 画出 `icon/AppIcon.png`，再用 `sips` + `iconutil` 打包成 `icon/AppIcon.icns`；`build.sh` 直接使用打包好的 `AppIcon.icns`。
+`icon/AppIcon.icns` 取自 macOS 自带的网络图标（CoreTypes.bundle 里的 `GenericNetworkIcon.icns`），仅供个人使用。
