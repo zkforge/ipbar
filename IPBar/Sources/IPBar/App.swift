@@ -70,10 +70,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let copy = item("复制 IP 地址", #selector(copyIP), key: "c")
         copy.isEnabled = model.exitInfo.value != nil
         menu.addItem(copy)
+        // Clicking happens via the header button; this hidden item only keeps ⌘R working.
         let refresh = item("刷新", #selector(refresh), key: "r")
-        let refreshView = NSHostingView(rootView: RefreshRow(model: model))
-        refreshView.frame.size = refreshView.fittingSize
-        refresh.view = refreshView
+        refresh.isHidden = true
+        refresh.allowsKeyEquivalentWhenHidden = true
         menu.addItem(refresh)
         menu.addItem(detailsItem())
         menu.addItem(.separator())

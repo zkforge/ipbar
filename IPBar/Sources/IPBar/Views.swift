@@ -49,9 +49,7 @@ struct InfoPanel: View {
             }
             .lineLimit(1)
             Spacer(minLength: 0)
-            if model.refreshing {
-                ProgressView().controlSize(.small)
-            } else if let last = model.lastUpdated {
+            if let last = model.lastUpdated {
                 // Ticks once a minute from the last update, so the text never jumps per second.
                 TimelineView(.periodic(from: last, by: 60)) { context in
                     let minutes = max(0, Int(context.date.timeIntervalSince(last)) / 60)
@@ -59,8 +57,21 @@ struct InfoPanel: View {
                 }
                 .font(.system(size: 11))
                 .foregroundStyle(.tertiary)
-                .frame(maxHeight: .infinity, alignment: .top)
             }
+            // A plain toolbar-style button: clicking a control inside the menu's view doesn't close the menu.
+            Group {
+                if model.refreshing {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Button { Task { await model.refresh() } } label: {
+                        Image(systemName: "arrow.clockwise").font(.system(size: 13, weight: .medium))
+                    }
+                    .buttonStyle(.borderless)
+                    .focusEffectDisabled()
+                    .help("刷新（⌘R）")
+                }
+            }
+            .frame(width: 18, height: 18)
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -184,28 +195,3 @@ struct InfoPanel: View {
     }
 }
 
-/// "刷新" drawn as a custom menu row: clicking a view-backed menu item doesn't close the menu,
-/// so the panel above stays visible and updates in place.
-@MainActor
-struct RefreshRow: View {
-    @ObservedObject var model: IPBarModel
-    @State private var hovered = false
-
-    var body: some View {
-        HStack {
-            Text(model.refreshing ? "正在刷新…" : "刷新")
-            Spacer()
-            Text("⌘R").foregroundStyle(hovered ? Color.white.opacity(0.8) : Color.secondary.opacity(0.6))
-        }
-        .font(.system(size: 13))
-        .foregroundStyle(hovered ? Color.white : Color.primary)
-        .padding(.horizontal, 10)
-        .frame(height: 22)
-        .background(RoundedRectangle(cornerRadius: 6).fill(hovered ? Color.accentColor : .clear))
-        .padding(.horizontal, 5)
-        .frame(width: 300)
-        .contentShape(Rectangle())
-        .onHover { hovered = $0 }
-        .onTapGesture { Task { await model.refresh() } }
-    }
-}
