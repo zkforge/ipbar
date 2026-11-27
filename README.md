@@ -19,3 +19,6 @@ macOS 菜单栏小工具：随时查看代理/VPN 之后的出口 IP，以及 DN
 open IPBar.app
 IPBar.app/Contents/MacOS/IPBar --check   # 命令行跑一次全部检查
 ```
+
+## 图标
+`icon/make-icon.swift` 画出 `icon/AppIcon.png`，再用 `sips` + `iconutil` 打包成 `icon/AppIcon.icns`；`build.sh` 直接使用打包好的 `AppIcon.icns`。

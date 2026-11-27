@@ -7,7 +7,8 @@ export SWIFTPM_MODULECACHE_OVERRIDE="$PWD/IPBar/.build/ModuleCache"
 SWIFT_OPTIONS=(--package-path IPBar --cache-path "$PWD/IPBar/.build/cache" --config-path "$PWD/IPBar/.build/config" --security-path "$PWD/IPBar/.build/security" --manifest-cache local --disable-sandbox)
 swift build "${SWIFT_OPTIONS[@]}" --configuration release
 BIN_DIR="$(swift build "${SWIFT_OPTIONS[@]}" --configuration release --show-bin-path)"
-mkdir -p IPBar.app/Contents/MacOS
+mkdir -p IPBar.app/Contents/MacOS IPBar.app/Contents/Resources
+cp icon/AppIcon.icns IPBar.app/Contents/Resources/AppIcon.icns
 cp "$BIN_DIR/IPBar" IPBar.app/Contents/MacOS/IPBar
 cat > IPBar.app/Contents/Info.plist <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -17,6 +18,7 @@ cat > IPBar.app/Contents/Info.plist <<'PLIST'
     <key>CFBundleDisplayName</key><string>IPBar</string>
     <key>CFBundleIdentifier</key><string>local.ipbar</string>
     <key>CFBundleExecutable</key><string>IPBar</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>1.0</string>
     <key>CFBundleVersion</key><string>1</string>
