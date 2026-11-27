@@ -70,7 +70,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let copy = item("复制 IP 地址", #selector(copyIP), key: "c")
         copy.isEnabled = model.exitInfo.value != nil
         menu.addItem(copy)
-        menu.addItem(item("刷新", #selector(refresh), key: "r"))
+        let refresh = item("刷新", #selector(refresh), key: "r")
+        let refreshView = NSHostingView(rootView: RefreshRow(model: model))
+        refreshView.frame.size = refreshView.fittingSize
+        refresh.view = refreshView
+        menu.addItem(refresh)
         menu.addItem(detailsItem())
         menu.addItem(.separator())
 
