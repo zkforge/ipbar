@@ -76,8 +76,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         refresh.allowsKeyEquivalentWhenHidden = true
         menu.addItem(refresh)
         menu.addItem(detailsItem())
-        menu.addItem(.separator())
 
+        // Toggles live in a submenu: a checkmark at the top level would make AppKit
+        // indent every item and break alignment with the info panel.
+        let settings = NSMenuItem(title: "设置", action: nil, keyEquivalent: "")
+        let settingsMenu = NSMenu()
         let auto = NSMenuItem(title: "自动刷新", action: nil, keyEquivalent: "")
         auto.submenu = NSMenu()
         for (seconds, title) in intervals {
@@ -86,14 +89,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             option.state = seconds == interval ? .on : .off
             auto.submenu?.addItem(option)
         }
-        menu.addItem(auto)
+        settingsMenu.addItem(auto)
         let showIPItem = item("在菜单栏显示 IP", #selector(toggleShowIP))
         showIPItem.state = showIP ? .on : .off
-        menu.addItem(showIPItem)
+        settingsMenu.addItem(showIPItem)
         model.updateLoginStatus()
         let login = item(model.loginNeedsApproval ? "开机启动（需在系统设置中允许）" : "开机启动", #selector(toggleLogin))
         login.state = model.loginEnabled ? .on : .off
-        menu.addItem(login)
+        settingsMenu.addItem(login)
+        settings.submenu = settingsMenu
+        menu.addItem(settings)
         menu.addItem(.separator())
         menu.addItem(item("退出", #selector(quit), key: "q"))
     }
