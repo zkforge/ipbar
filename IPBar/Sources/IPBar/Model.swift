@@ -97,15 +97,18 @@ final class IPBarModel: ObservableObject {
     func refresh() async {
         guard !refreshing else { return }
         refreshing = true
+        // A new session makes each refresh open connections on the current route.
+        let checker = Checker()
+        defer { checker.finish() }
         // Keep previous results on screen until each new one arrives.
         await withTaskGroup(of: CheckUpdate.self) { group in
-            group.addTask { .exit(await Checker.capture { try await Checker.exitInfo() }) }
-            group.addTask { .metadata(await Checker.capture { try await Checker.metadata() }) }
-            group.addTask { .claude(await Checker.capture { try await Checker.trace("claude.ai") }) }
-            group.addTask { .chatGPT(await Checker.capture { try await Checker.trace("chatgpt.com") }) }
-            group.addTask { .ipv6(await Checker.capture { try await Checker.ipv6() }) }
-            group.addTask { .domestic(await Checker.capture { try await Checker.domestic() }) }
-            group.addTask { .dns(await Checker.capture { try await Checker.dns() }) }
+            group.addTask { .exit(await Checker.capture { try await checker.exitInfo() }) }
+            group.addTask { .metadata(await Checker.capture { try await checker.metadata() }) }
+            group.addTask { .claude(await Checker.capture { try await checker.trace("claude.ai") }) }
+            group.addTask { .chatGPT(await Checker.capture { try await checker.trace("chatgpt.com") }) }
+            group.addTask { .ipv6(await Checker.capture { try await checker.ipv6() }) }
+            group.addTask { .domestic(await Checker.capture { try await checker.domestic() }) }
+            group.addTask { .dns(await Checker.capture { try await checker.dns() }) }
             group.addTask { .googleSTUN(await Checker.capture { try await STUNQuery(host: "stun.l.google.com", port: 19302).run() }) }
             group.addTask { .cloudflareSTUN(await Checker.capture { try await STUNQuery(host: "stun.cloudflare.com", port: 3478).run() }) }
             group.addTask { .local(await Checker.capture { try Checker.local() }) }

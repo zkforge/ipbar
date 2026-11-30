@@ -123,8 +123,8 @@ func isIPAddress(_ value: String, family: Int32 = AF_UNSPEC) -> Bool {
         || (family != AF_INET && inet_pton(AF_INET6, value, &v6) == 1)
 }
 
-enum Checker {
-    static let session: URLSession = {
+struct Checker {
+    private let session: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.urlCache = nil
         configuration.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
@@ -134,6 +134,10 @@ enum Checker {
         // Deliberately leave connectionProxyDictionary alone: use macOS proxies.
         return URLSession(configuration: configuration)
     }()
+
+    func finish() {
+        session.finishTasksAndInvalidate()
+    }
 
     static func shortError(_ error: Error) -> String {
         if let error = error as? CheckError { return error.message }
@@ -158,7 +162,7 @@ enum Checker {
         catch { return .failure(shortError(error)) }
     }
 
-    static func fetch(_ url: String) async throws -> Data {
+    private func fetch(_ url: String) async throws -> Data {
         let (data, response) = try await session.data(from: URL(string: url)!)
         guard let response = response as? HTTPURLResponse, (200...299).contains(response.statusCode) else {
             throw CheckError(message: "HTTP \((response as? HTTPURLResponse)?.statusCode ?? 0)")
@@ -166,20 +170,20 @@ enum Checker {
         return data
     }
 
-    static func exitInfo() async throws -> ExitInfo {
+    func exitInfo() async throws -> ExitInfo {
         let info = try JSONDecoder().decode(ExitInfo.self, from: await fetch("https://ipinfo.io/json"))
         guard isIPAddress(info.ip), info.country.count == 2 else { throw CheckError(message: "出口 IP 数据无效") }
         return info
     }
 
-    static func metadata() async throws -> IPMetadata {
+    func metadata() async throws -> IPMetadata {
         let info = try JSONDecoder().decode(IPMetadata.self, from: await fetch("http://ip-api.com/json/?fields=66846719"))
         guard info.status == "success" else { throw CheckError(message: info.message ?? "IP 分类查询失败") }
         guard let ip = info.query, isIPAddress(ip) else { throw CheckError(message: "分类数据缺少 IP") }
         return info
     }
 
-    static func trace(_ host: String) async throws -> TraceInfo {
+    func trace(_ host: String) async throws -> TraceInfo {
         let text = String(decoding: try await fetch("https://\(host)/cdn-cgi/trace"), as: UTF8.self)
         var fields: [String: String] = [:]
         for line in text.split(whereSeparator: \.isNewline) {
@@ -191,24 +195,24 @@ enum Checker {
         return TraceInfo(ip: ip, loc: loc.uppercased(), colo: colo, warp: fields["warp"] ?? "未知")
     }
 
-    static func ipv6() async throws -> IPv6Info {
+    func ipv6() async throws -> IPv6Info {
         let data: Data
         do { data = try await fetch("https://api6.ipify.org") }
         catch let error as URLError {
-            return .unavailable(shortError(error))
+            return .unavailable(Self.shortError(error))
         }
         let ip = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
         guard isIPAddress(ip, family: AF_INET6) else { throw CheckError(message: "响应不是 IPv6 地址") }
         return .address(ip)
     }
 
-    static func domestic() async throws -> DomesticInfo {
+    func domestic() async throws -> DomesticInfo {
         let info = try JSONDecoder().decode(DomesticInfo.self, from: await fetch("https://myip.ipip.net/json"))
         guard info.ret == "ok", isIPAddress(info.data.ip) else { throw CheckError(message: "国内 IP 数据无效") }
         return info
     }
 
-    static func dns() async throws -> DNSInfo {
+    func dns() async throws -> DNSInfo {
         let id = String(decoding: try await fetch("https://bash.ws/id"), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !id.isEmpty, id.count <= 64, id.utf8.allSatisfy({ (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0) || $0 == 45 }) else {
             throw CheckError(message: "DNS 测试编号无效")
@@ -217,7 +221,7 @@ enum Checker {
         // getaddrinfo always exercises the system resolver. HTTP probes also
         // exercise fake-ip/TUN routing, where an address lookup alone may never
         // reach bash.ws's authoritative DNS server. Both batches run together.
-        async let resolved = resolveSystem(hosts)
+        async let resolved = Self.resolveSystem(hosts)
         await withTaskGroup(of: Void.self) { group in
             for host in hosts {
                 group.addTask {
